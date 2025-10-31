@@ -1,0 +1,35 @@
+# Imagen base ligera con Bash y utilidades
+FROM alpine:3.18
+
+# Instalar dependencias necesarias
+RUN apk add --no-cache \
+    bash \
+    mysql-client \
+    dcron \
+    tzdata \
+    gzip \
+    tar
+
+# Configurar zona horaria
+ENV TZ=Europe/Madrid
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Crear directorios necesarios
+RUN mkdir -p /backups /logs /scripts
+
+# Copiar scripts
+COPY scripts/ /scripts/
+RUN chmod +x /scripts/*.sh
+
+# Configurar cron
+COPY config/crontab /etc/crontabs/root
+
+# Script de entrada que inicia cron y mantiene el contenedor corriendo
+COPY dockerfiles/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# Directorio de trabajo
+WORKDIR /scripts
+
+# Ejecutar entrypoint
+ENTRYPOINT ["/entrypoint.sh"]
